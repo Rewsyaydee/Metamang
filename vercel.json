@@ -1,0 +1,14 @@
+{
+  "buildCommand": "cd frontend && npm install && npm run build",
+  "outputDirectory": "frontend/build",
+  "framework": "create-react-app",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "env": {
+    "REACT_APP_CONTRACT_ADDRESS": "0xa936a2eEDA15D69FDc4B476135F934FaE5911239",
+    "REACT_APP_NETWORK_ID": "11155111",
+    "REACT_APP_NETWORK_NAME": "Sepolia",
+    "REACT_APP_RPC_URL": "https://rpc.sepolia.org"
+  }
+}

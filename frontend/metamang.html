@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WagyuChain | Halal Traceability</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.9.0/dist/ethers.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --metamask-orange: #F6851B;
+            --metamask-gold: #E2761B;
+            --amber-deep: #703800;
+            --void-black: #030303;
+            --crystal-white: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            background: radial-gradient(circle at 0% 0%, #1a1a1a 0%, #030303 100%);
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            scrollbar-color: rgba(246, 133, 27, 0.7) rgba(255, 255, 255, 0.05);
+            scrollbar-width: thin;
+        }
+
+        /* Modern amber scrollbars (WebKit) */
+        *::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        *::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 9999px;
+        }
+
+        *::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, var(--metamask-orange), var(--metamask-gold));
+            border-radius: 9999px;
+            border: 2px solid rgba(0, 0, 0, 0.35);
+            box-shadow: 0 0 12px rgba(246, 133, 27, 0.35);
+        }
+
+        *::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #ff9d3d, #f6861c);
+            box-shadow: 0 0 16px rgba(246, 133, 27, 0.55);
+        }
+
+        .amber-strata {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: 
+                linear-gradient(120deg, transparent 40%, rgba(246, 133, 27, 0.05) 45%, transparent 50%),
+                linear-gradient(200deg, transparent 20%, rgba(226, 118, 27, 0.03) 25%, transparent 35%);
+            filter: blur(80px);
+        }
+
+        .crystal-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(246, 133, 27, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .crystal-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 180deg at 50% 50%, transparent 0deg, rgba(246, 133, 27, 0.1) 180deg, transparent 360deg);
+            animation: rotate 10s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .metamask-button {
+            background: linear-gradient(135deg, var(--metamask-orange) 0%, var(--metamask-gold) 100%);
+            color: white;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 0 20px rgba(246, 133, 27, 0.4);
+            transition: 0.3s ease;
+        }
+
+        .metamask-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 35px rgba(246, 133, 27, 0.6);
+        }
+
+        .shard {
+            clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        .role-badge {
+            background: rgba(246, 133, 27, 0.1);
+            border: 1px solid var(--metamask-orange);
+            color: var(--metamask-orange);
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            text-transform: uppercase;
+            font-weight: 800;
+        }
+
+        .grain-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 100;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        .stratified-border {
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(to right, transparent, var(--metamask-orange), transparent);
+            border-image-slice: 1;
+        }
+
+        input, select {
+            background: rgba(0,0,0,0.4) !important;
+            border: 1px solid rgba(246, 133, 27, 0.3) !important;
+            color: white !important;
+        }
+
+        .active-glow {
+            text-shadow: 0 0 10px rgba(246, 133, 27, 0.8);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .status-connected {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+            border: 1px solid rgba(34, 197, 94, 0.5);
+        }
+
+        .status-disconnected {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.5);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="amber-strata"></div>
+    <div class="grain-overlay"></div>
+
+    <!-- NAVIGATION -->
+    <nav class="flex justify-between items-center mb-12 px-6">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 bg-gradient-to-br from-[#f6851b] to-[#e2761b] rounded-tr-xl rounded-bl-xl shadow-lg shadow-orange-900/40"></div>
+            <div>
+                <h1 class="text-2xl font-black tracking-tighter leading-none">WAGYU<span class="text-orange-500">CHAIN</span></h1>
+                <p class="text-[10px] uppercase tracking-widest text-gray-500 font-bold">Halal Stratification Protocol</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center space-x-6">
+            <div class="hidden md:flex space-x-8 text-xs font-bold uppercase tracking-widest text-gray-400">
+                <a href="#" class="hover:text-orange-500 transition-colors active-glow" id="networkStatus">Network: Disconnected</a>
+                <a href="#" class="hover:text-orange-500 transition-colors">Ledger</a>
+                <a href="#" class="hover:text-orange-500 transition-colors">Audit</a>
+            </div>
+            <div class="flex items-center space-x-3">
+                <!-- Account Address Display -->
+                <span id="accountAddressDisplay" class="hidden mono text-xs text-orange-400 bg-orange-500/10 px-3 py-2 rounded border border-orange-500/30">
+                    Not Connected
+                </span>
+                
+                <span id="walletStatus" class="status-badge status-disconnected">
+                    <span id="walletDot" style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ef4444;"></span>
+                    Not Connected
+                </span>
+                
+                <!-- Connect Button -->
+                <button class="metamask-button px-6 py-2 rounded-sm text-xs flex items-center space-x-2" id="connectBtn" onclick="connectWallet()">
+                    <span>Connect MetaMask</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M22 12l-4-4v3H6v2h12v3l4-4z"/></svg>
+                </button>
+                
+                <!-- Disconnect Button (hidden initially) -->
+                <button class="hidden px-4 py-2 rounded-sm text-xs font-bold bg-red-600 hover:bg-red-700 transition-colors" id="disconnectBtn" onclick="disconnectWallet()">
+                    Disconnect
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN INTERFACE: ADMIN DASHBOARD -->
+    <main class="max-w-7xl mx-auto grid grid-cols-12 gap-8">
+        
+        <!-- SIDEBAR / ROLE SELECTOR (STRATIFIED) -->
+        <aside class="col-span-12 lg:col-span-3 space-y-4">
+            <div class="crystal-card p-6 rounded-sm border-l-4 border-l-orange-500">
+                <h2 class="text-xs font-black uppercase text-orange-500 mb-6 tracking-widest">Global Governance</h2>
+                <div class="space-y-4" id="roleSidebar">
+                    <div id="role-admin" class="hidden flex items-center justify-between p-3 bg-white/5 border border-white/10 rounded cursor-pointer hover:border-orange-500 group transition-all" onclick="switchDashboard('admin')">
+                        <span class="text-sm font-bold group-hover:text-orange-400">ADMIN VIEW</span>
+                        <div class="w-2 h-2 rounded-full bg-gray-600"></div>
+                    </div>
+                    <div id="role-farmer" class="hidden flex items-center justify-between p-3 bg-transparent border border-white/5 rounded cursor-pointer hover:border-orange-500 group transition-all" onclick="switchDashboard('farmer')">
+                        <span class="text-sm font-bold group-hover:text-orange-400">FARMER PORTAL</span>
+                        <div class="w-2 h-2 rounded-full bg-gray-600"></div>
+                    </div>
+                    <div id="role-authority" class="hidden flex items-center justify-between p-3 bg-transparent border border-white/5 rounded cursor-pointer hover:border-orange-500 group transition-all" onclick="switchDashboard('authority')">
+                        <span class="text-sm font-bold group-hover:text-orange-400">HALAL AUTH</span>
+                        <div class="w-2 h-2 rounded-full bg-gray-600"></div>
+                    </div>
+                    <div id="role-slaughterhouse" class="hidden flex items-center justify-between p-3 bg-transparent border border-white/5 rounded cursor-pointer hover:border-orange-500 group transition-all" onclick="switchDashboard('slaughterhouse')">
+                        <span class="text-sm font-bold group-hover:text-orange-400">SLAUGHTERHOUSE</span>
+                        <div class="w-2 h-2 rounded-full bg-gray-600"></div>
+                    </div>
+                    <div id="role-distributor" class="hidden flex items-center justify-between p-3 bg-transparent border border-white/5 rounded cursor-pointer hover:border-orange-500 group transition-all" onclick="switchDashboard('distributor')">
+                        <span class="text-sm font-bold group-hover:text-orange-400">DISTRIBUTOR</span>
+                        <div class="w-2 h-2 rounded-full bg-gray-600"></div>
+                    </div>
+                    <div id="role-retailer" class="hidden flex items-center justify-between p-3 bg-transparent border border-white/5 rounded cursor-pointer hover:border-orange-500 group transition-all" onclick="switchDashboard('retailer')">
+                        <span class="text-sm font-bold group-hover:text-orange-400">RETAILER PORTAL</span>
+                        <div class="w-2 h-2 rounded-full bg-gray-600"></div>
+                    </div>
+                    <div id="role-consumer" class="hidden flex items-center justify-between p-3 bg-transparent border border-white/5 rounded cursor-pointer hover:border-orange-500 group transition-all" onclick="switchDashboard('consumer')">
+                        <span class="text-sm font-bold group-hover:text-orange-400">CONSUMER VIEW</span>
+                        <div class="w-2 h-2 rounded-full bg-gray-600"></div>
+                    </div>
+                    <div id="no-roles" class="p-4 text-center text-gray-500 text-sm">
+                        Connect wallet to see available roles
+                    </div>
+                </div>
+            </div>
+
+            <div class="crystal-card p-6 rounded-sm bg-orange-500/5">
+                <h3 class="text-[10px] font-black uppercase text-gray-500 mb-2">Network Health</h3>
+                <div class="mono text-xs text-orange-200 space-y-1">
+                    <p>Status: <span id="syncStatus" class="text-gray-400">Connecting...</span></p>
+                    <p>Chain ID: <span id="chainId" class="text-orange-400">-</span></p>
+                    <p>Block: <span id="blockNumber" class="text-orange-400">-</span></p>
+                    <p>Account: <span id="accountDisplay" class="text-gray-500 text-[9px]">Not connected</span></p>
+                </div>
+            </div>
+
+            <div class="crystal-card p-6 rounded-sm border border-white/5">
+                <h3 class="text-[10px] font-black uppercase text-orange-500 mb-3 tracking-widest">Available Batches</h3>
+                <div id="availableBatchesSidebar" class="bg-black/20 rounded-sm p-3 max-h-64 overflow-y-auto border border-orange-500/20">
+                    <p class="text-gray-500 text-[11px] text-center py-4">Loading batches...</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="col-span-12 lg:col-span-9 space-y-8">
+            
+            <!-- ADMIN DASHBOARD -->
+            <section id="dashboard-admin" class="crystal-card p-8 rounded-sm">
+                <div class="flex justify-between items-end mb-8">
+                    <div>
+                        <h2 class="text-4xl font-black italic uppercase tracking-tighter">Access Control</h2>
+                        <p class="text-gray-400 text-sm mt-1">Assign cryptographic identities to supply chain participants</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="mono text-[10px] text-orange-500 bg-orange-500/10 px-2 py-1">ROOT_ACCESS_LEVEL_0</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div class="space-y-2">
+                        <label class="text-[10px] uppercase font-bold text-gray-500">Wallet Address</label>
+                        <input type="text" id="grantAddress" placeholder="0x..." class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-[10px] uppercase font-bold text-gray-500">Assign Protocol Role</label>
+                        <select id="roleSelect" class="w-full p-4 text-sm font-bold outline-none cursor-pointer">
+                            <option value="">-- Select Role --</option>
+                            <option value="FARMER">FARMER (Batch Creation)</option>
+                            <option value="SLAUGHTERHOUSE">SLAUGHTERHOUSE (Process Verification)</option>
+                            <option value="AUTHORITY">HALAL AUTHORITY (Signature Rights)</option>
+                            <option value="DISTRIBUTOR">DISTRIBUTOR (Logistics Management)</option>
+                            <option value="RETAILER">RETAILER (Distribution to Consumers)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest shard" id="grantRoleBtn" onclick="grantRole()" disabled>
+                    GRANT PERMISSIONED ACCESS
+                </button>
+                <p id="grantStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+            </section>
+
+            <!-- FARMER DASHBOARD -->
+            <section id="dashboard-farmer" class="hidden crystal-card p-8 rounded-sm">
+                <div class="flex justify-between items-end mb-8">
+                    <div>
+                        <h2 class="text-4xl font-black italic uppercase tracking-tighter">Farmer Portal</h2>
+                        <p class="text-gray-400 text-sm mt-1">Create and manage Wagyu beef batches</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="mono text-[10px] text-green-500 bg-green-500/10 px-2 py-1">PRODUCER_ACCESS</span>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Create New Batch</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Batch ID</label>
+                            <input type="text" id="farmerBatchId" placeholder="BATCH-WAGYU-2026-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Product Name</label>
+                            <input type="text" id="farmerProductName" placeholder="Premium Halal Wagyu Beef A5" class="w-full p-4 text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                    </div>
+                    <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="createBatch()">
+                        CREATE BATCH ON-CHAIN
+                    </button>
+                    <p id="farmerStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Transfer Ownership</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Batch ID to Transfer</label>
+                            <input type="text" id="transferBatchId" placeholder="BATCH-WAGYU-2026-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Recipient Address</label>
+                            <input type="text" id="transferAddress" placeholder="0x..." class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                    </div>
+                    <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="transferBatch()">
+                        TRANSFER BATCH
+                    </button>
+                    <p id="transferStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+                </div>
+            </section>
+
+            <!-- AUTHORITY DASHBOARD -->
+            <section id="dashboard-authority" class="hidden crystal-card p-8 rounded-sm">
+                <div class="flex justify-between items-end mb-8">
+                    <div>
+                        <h2 class="text-4xl font-black italic uppercase tracking-tighter">Halal Authority</h2>
+                        <p class="text-gray-400 text-sm mt-1">Issue certificates and transfer to distributors</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="mono text-[10px] text-blue-500 bg-blue-500/10 px-2 py-1">AUTHORITY_ACCESS</span>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Issue Halal Certificate</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Batch ID</label>
+                            <input type="text" id="certBatchId" placeholder="WAG-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Certificate Hash (IPFS)</label>
+                            <input type="text" id="certHash" placeholder="QmX1...abc" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                    </div>
+                    <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="issueCertificate()">
+                        ISSUE HALAL CERTIFICATE
+                    </button>
+                    <p id="certStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Transfer to Distributor</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Batch ID</label>
+                            <input type="text" id="authTransferBatchId" placeholder="WAG-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Distributor Address</label>
+                            <input type="text" id="distributorAddress" placeholder="0x..." class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                    </div>
+                    <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="authTransferToDistributor()">
+                        TRANSFER TO DISTRIBUTOR
+                    </button>
+                    <p id="authTransferStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+                </div>
+            </section>
+
+            <!-- SLAUGHTERHOUSE/DISTRIBUTOR DASHBOARD -->
+            <section id="dashboard-slaughterhouse" class="hidden crystal-card p-8 rounded-sm">
+                <div class="flex justify-between items-end mb-8">
+                    <div>
+                        <h2 class="text-4xl font-black italic uppercase tracking-tighter">Slaughterhouse</h2>
+                        <p class="text-gray-400 text-sm mt-1">Confirm slaughter and transfer to halal authority</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="mono text-[10px] text-purple-500 bg-purple-500/10 px-2 py-1">SLAUGHTERHOUSE_ACCESS</span>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Confirm Slaughter Process</h3>
+                    <div class="space-y-2 mb-6">
+                        <label class="text-[10px] uppercase font-bold text-gray-500">Batch ID</label>
+                        <input type="text" id="slaughterBatchId" placeholder="WAG-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                    </div>
+                    <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="confirmSlaughter()">
+                        CONFIRM SLAUGHTER
+                    </button>
+                    <p id="slaughterStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Transfer to Halal Authority</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Batch ID</label>
+                            <input type="text" id="transferToAuthBatchId" placeholder="WAG-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Authority Address</label>
+                            <input type="text" id="authorityAddress" placeholder="0x..." class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                    </div>
+                    <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="transferToAuthority()">
+                        TRANSFER TO AUTHORITY
+                    </button>
+                    <p id="transferToAuthStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Update Batch Status</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Batch ID</label>
+                            <input type="text" id="statusBatchId" placeholder="BATCH-WAGYU-2026-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">New Status</label>
+                            <select id="newStatus" class="w-full p-4 text-sm font-bold outline-none cursor-pointer">
+                                <option value="2">In Transit</option>
+                                <option value="3">At Retailer</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="updateStatus()">
+                        UPDATE STATUS
+                    </button>
+                    <p id="statusUpdateStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Transfer to Retailer</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Batch ID</label>
+                            <input type="text" id="distTransferBatchId" placeholder="BATCH-WAGYU-2026-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Retailer Address</label>
+                            <input type="text" id="retailerAddress" placeholder="0x..." class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                    </div>
+                    <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="transferToRetailer()">
+                        TRANSFER TO RETAILER
+                    </button>
+                    <p id="distTransferStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+                </div>
+            </section>
+
+            <!-- DISTRIBUTOR DASHBOARD -->
+            <section id="dashboard-distributor" class="hidden crystal-card p-8 rounded-sm">
+                <div class="flex justify-between items-end mb-8">
+                    <div>
+                        <h2 class="text-4xl font-black italic uppercase tracking-tighter">Distributor Portal</h2>
+                        <p class="text-gray-400 text-sm mt-1">Manage logistics and batch distribution</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="mono text-[10px] text-indigo-500 bg-indigo-500/10 px-2 py-1">DISTRIBUTOR_ACCESS</span>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Update Batch Status</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Batch ID</label>
+                            <input type="text" id="distStatusBatchId" placeholder="BATCH-WAGYU-2026-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">New Status</label>
+                            <select id="distNewStatus" class="w-full p-4 text-sm font-bold outline-none cursor-pointer">
+                                <option value="3">In Transit</option>
+                                <option value="4">At Retailer</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="distributorUpdateStatus()">
+                        UPDATE STATUS
+                    </button>
+                    <p id="distStatusUpdateStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Transfer to Retailer</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Batch ID</label>
+                            <input type="text" id="distRetailerBatchId" placeholder="BATCH-WAGYU-2026-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Retailer Address</label>
+                            <input type="text" id="distRetailerAddress" placeholder="0x..." class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                    </div>
+                    <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="distributorTransferToRetailer()">
+                        TRANSFER TO RETAILER
+                    </button>
+                    <p id="distRetailerTransferStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+                </div>
+            </section>
+
+            <!-- RETAILER DASHBOARD -->
+            <section id="dashboard-retailer" class="hidden crystal-card p-8 rounded-sm">
+                <div class="flex justify-between items-end mb-8">
+                    <div>
+                        <h2 class="text-4xl font-black italic uppercase tracking-tighter">Retailer Portal</h2>
+                        <p class="text-gray-400 text-sm mt-1">Receive batches and transfer to consumers</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="mono text-[10px] text-purple-500 bg-purple-500/10 px-2 py-1">RETAILER_ACCESS</span>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Receive Batch from Slaughterhouse</h3>
+                    <div class="grid grid-cols-1 gap-6 mb-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Batch ID to Verify Receipt</label>
+                            <input type="text" id="retailReceiveBatchId" placeholder="BATCH-WAGYU-2026-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                    </div>
+                    <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="verifyBatchReceipt()">
+                        CONFIRM BATCH RECEIPT
+                    </button>
+                    <p id="retailReceiveStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Transfer to Consumer</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Batch ID</label>
+                            <input type="text" id="retailTransferBatchId" placeholder="BATCH-WAGYU-2026-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] uppercase font-bold text-gray-500">Consumer Address</label>
+                            <input type="text" id="consumerAddress" placeholder="0x..." class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                        </div>
+                    </div>
+                    <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="transferToConsumer()">
+                        TRANSFER TO CONSUMER
+                    </button>
+                    <p id="retailTransferStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+                </div>
+            </section>
+
+            <!-- CONSUMER DASHBOARD -->
+            <section id="dashboard-consumer" class="hidden crystal-card p-8 rounded-sm">
+                <div class="flex justify-between items-end mb-8">
+                    <div>
+                        <h2 class="text-4xl font-black italic uppercase tracking-tighter">Consumer Portal</h2>
+                        <p class="text-gray-400 text-sm mt-1">Track and verify Wagyu beef batches</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="mono text-[10px] text-cyan-500 bg-cyan-500/10 px-2 py-1">PUBLIC_ACCESS</span>
+                    </div>
+                </div>
+
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <label class="text-[10px] uppercase font-bold text-gray-500 block mb-3">Available Batches</label>
+                        <div id="availableBatchesList" class="bg-black/20 rounded-sm p-4 max-h-64 overflow-y-auto border border-orange-500/20">
+                            <p class="text-gray-500 text-xs text-center py-4">Loading batches...</p>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-[10px] uppercase font-bold text-gray-500">Or Enter Batch ID</label>
+                        <input type="text" id="trackBatchId" placeholder="BATCH-WAGYU-2026-001" class="w-full p-4 mono text-sm outline-none focus:ring-1 focus:ring-orange-500 transition-all">
+                    </div>
+                </div>
+                <button class="w-full py-4 metamask-button rounded-sm font-black text-sm tracking-widest" onclick="trackBatch()">
+                    TRACK BATCH
+                </button>
+                <p id="trackStatus" class="mt-4 text-sm text-center text-gray-400"></p>
+
+                <div id="batchInfo" class="hidden mt-8 crystal-card p-6 rounded-sm bg-orange-500/5">
+                    <h3 class="text-sm font-black uppercase text-orange-500 mb-4 tracking-widest">Batch Information</h3>
+                    <div class="space-y-3 mono text-xs text-orange-200">
+                        <p>Batch ID: <span id="infoBatchId" class="text-white"></span></p>
+                        <p>Product: <span id="infoProd" class="text-white"></span></p>
+                        <p>Producer: <span id="infoProducer" class="text-white"></span></p>
+                        <p>Current Owner: <span id="infoOwner" class="text-white"></span></p>
+                        <p>Status: <span id="infoStatus" class="text-white"></span></p>
+                        <p>Certificate: <span id="infoCert" class="text-white"></span></p>
+                        <p>Created: <span id="infoCreated" class="text-white"></span></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ROLE PREVIEWS (Stratified Grid) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Farmer Role Capability -->
+                <div class="crystal-card p-6 rounded-sm border-t-2 border-t-orange-500/30">
+                    <div class="flex justify-between mb-4">
+                        <span class="role-badge">Farmer</span>
+                        <div class="h-1 w-12 bg-orange-500/20 rounded-full"></div>
+                    </div>
+                    <h4 class="font-bold text-lg mb-2">Create New Batch</h4>
+                    <p class="text-xs text-gray-400 mb-4">Initialize bovine metadata, DNA profile, and birth location on-chain.</p>
+                    <div class="flex space-x-2">
+                        <div class="flex-1 h-8 bg-white/5 rounded border border-white/10"></div>
+                        <div class="w-8 h-8 bg-orange-500/20 rounded border border-orange-500/50 flex items-center justify-center">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Halal Auth Capability -->
+                <div class="crystal-card p-6 rounded-sm border-t-2 border-t-orange-500/30">
+                    <div class="flex justify-between mb-4">
+                        <span class="role-badge">Halal Authority</span>
+                        <div class="h-1 w-12 bg-orange-500/20 rounded-full"></div>
+                    </div>
+                    <h4 class="font-bold text-lg mb-2">Certify Compliance</h4>
+                    <p class="text-xs text-gray-400 mb-4">Execute multi-sig validation for batch adherence to Halal standards.</p>
+                    <button class="text-[10px] font-black text-orange-500 border border-orange-500/30 px-4 py-2 hover:bg-orange-500/10 transition-all uppercase">Verify Pending Logs</button>
+                </div>
+
+                <!-- Slaughterhouse -->
+                <div class="crystal-card p-6 rounded-sm border-t-2 border-t-orange-500/30">
+                    <div class="flex justify-between mb-4">
+                        <span class="role-badge">Slaughterhouse</span>
+                        <div class="h-1 w-12 bg-orange-500/20 rounded-full"></div>
+                    </div>
+                    <h4 class="font-bold text-lg mb-2">Process Confirmation</h4>
+                    <p class="text-xs text-gray-400 mb-4">Timestamp slaughter events and link physical tags to digital assets.</p>
+                    <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+                        <div class="w-2/3 h-full bg-orange-500"></div>
+                    </div>
+                </div>
+
+                <!-- Consumer -->
+                <div class="crystal-card p-6 rounded-sm border-t-2 border-t-orange-500/30">
+                    <div class="flex justify-between mb-4">
+                        <span class="role-badge">Consumer</span>
+                        <div class="h-1 w-12 bg-orange-500/20 rounded-full"></div>
+                    </div>
+                    <h4 class="font-bold text-lg mb-2">Track & Audit</h4>
+                    <p class="text-xs text-gray-400 mb-4">Query the immutable ledger for full Wagyu lifecycle transparency.</p>
+                    <div class="mono text-[9px] text-gray-500 bg-black/40 p-2 rounded">
+                        Query: getBatch(0x7fb...92a)
+                    </div>
+                </div>
+            </div>
+
+            <!-- RECENT TRANSACTIONS (AMBER LIST) -->
+            <section class="mt-12">
+                <h3 class="text-xs font-black uppercase tracking-widest text-gray-500 mb-4 px-2">Recent Ledger Events</h3>
+                <div class="crystal-card rounded-sm divide-y divide-white/5" id="txList">
+                    <div class="p-6 text-center text-gray-500">
+                        <p class="text-sm">No transactions yet. Connect wallet and grant a role to see events.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- CRYSTALLINE FOOTER DECORATION -->
+    <div class="fixed bottom-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-orange-500 to-transparent opacity-30"></div>
+    
+    <script>
+        // ============ CONTRACT CONFIGURATION (SEPOLIA) ============
+        const CONTRACT_ADDRESS = '0x10852194B6FD3591cF625B4fAa465a737070e98A';
+
+        // Clear any cached old addresses from localStorage
+        localStorage.removeItem('contractAddress');
+        localStorage.removeItem('deployedAddress');
+        sessionStorage.clear();
+
+        const NETWORK_CONFIG = {
+            sepolia: {
+                chainId: '0xaa36a7',
+                chainIdDecimal: 11155111,
+                name: 'Sepolia Testnet',
+                rpcUrl: 'https://sepolia.infura.io/v3/YOUR_INFURA_KEY'
+            }
+        };
+
+        const ROLE_HASHES = {
+            FARMER: ethers.keccak256(ethers.toUtf8Bytes('FARMER')),
+            SLAUGHTERHOUSE: ethers.keccak256(ethers.toUtf8Bytes('SLAUGHTERHOUSE')),
+            AUTHORITY: ethers.keccak256(ethers.toUtf8Bytes('AUTHORITY')),
+            DISTRIBUTOR: ethers.keccak256(ethers.toUtf8Bytes('DISTRIBUTOR')),
+            RETAILER: ethers.keccak256(ethers.toUtf8Bytes('RETAILER'))
+        };
+
+        const CONTRACT_ABI = [
+            "function grantRole(bytes32 role, address account) external",
+            "function roles(address account, bytes32 role) external view returns (bool)",
+            "function admin() external view returns (address)",
+            "function createBatch(string memory batchId, string memory productName) external",
+            "function confirmSlaughter(string memory batchId) external",
+            "function transferToAuthority(string memory batchId, address authority) external",
+            "function setHalalCertificate(string memory batchId, string memory certHash) external",
+            "function transferToDistributor(string memory batchId, address distributor) external",
+            "function updateStatus(string memory batchId, uint8 newStatus) external",
+            "function transferBatch(string memory batchId, address newOwner) external",
+            "function getBatch(string memory batchId) external view returns (string, address, address, address, string, string, uint256)",
+            "function FARMER_ROLE() external view returns (bytes32)",
+            "function SLAUGHTERHOUSE_ROLE() external view returns (bytes32)",
+            "function AUTHORITY_ROLE() external view returns (bytes32)",
+            "function DISTRIBUTOR_ROLE() external view returns (bytes32)",
+            "function RETAILER_ROLE() external view returns (bytes32)",
+            "event RoleGranted(bytes32 indexed role, address indexed account)",
+            "event BatchCreated(string indexed batchId, string productName, address indexed farmer)",
+            "event SlaughterConfirmed(string indexed batchId, address indexed slaughterhouse)",
+            "event TransferredToAuthority(string indexed batchId, address indexed slaughterhouse, address indexed authority)",
+            "event HalalCertified(string indexed batchId, string certHash, address indexed authority)",
+            "event TransferredToDistributor(string indexed batchId, address indexed authority, address indexed distributor)",
+            "event StatusUpdated(string indexed batchId, uint8 newStatus)",
+            "event BatchTransferred(string indexed batchId, address indexed from, address indexed to)"
+        ];
+
+        // ============ STATE ============
+        let provider = null;
+        let signer = null;
+        let contract = null;
+        let currentAccount = null;
+        let isAdmin = false;
+        let userRoles = { farmer: false, slaughterhouse: false, authority: false, distributor: false, retailer: false, consumer: true };
+        let activeDashboard = null;
+        let txHistory = [];
+        let batchList = [];
+        const STATUS_NAMES = ['Created', 'Slaughtered', 'Certified Halal', 'In Transit', 'At Retailer', 'Sold'];
+
+        // Helper to format addresses
+        function formatAddress(address) {
+            return address.substring(0, 6) + '...' + address.substring(38);
+        }
+
+        // ============ INITIALIZATION ============
+        window.addEventListener('load', () => {
+            // Force refresh contract initialization
+            contract = null;
+            currentAccount = null;
+            provider = null;
+            signer = null;
+
+            loadSavedBatchList();
+            renderBatchTable();
+            
+            initializeWeb3();
+            setupEventListeners();
+        });
+
+        async function initializeWeb3() {
+            if (typeof window.ethereum === 'undefined') {
+                updateStatus('MetaMask not installed', false);
+                // Show admin dashboard if MetaMask not installed
+                switchDashboard('admin');
+                return;
+            }
+
+            try {
+                // Setup provider and listeners
+                window.ethereum.on('accountsChanged', handleAccountsChanged);
+                window.ethereum.on('chainChanged', handleChainChanged);
+
+                // Check if already connected
+                const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                if (accounts.length > 0) {
+                    await connectWallet();
+                } else {
+                    // Not connected - show admin dashboard by default
+                    switchDashboard('admin');
+                }
+            } catch (error) {
+                console.error('Initialization error:', error);
+                switchDashboard('admin');
+            }
+        }
+
+        async function connectWallet() {
+            try {
+                const accounts = await window.ethereum.request({ 
+                    method: 'eth_requestAccounts' 
+                });
+                
+                currentAccount = accounts[0];
+                provider = new ethers.BrowserProvider(window.ethereum);
+                signer = await provider.getSigner();
+
+                // Get network info
+                const network = await provider.getNetwork();
+                console.log('Connected to:', network);
+
+                // Enforce Sepolia (11155111)
+                if (network.chainId !== 11155111n) {
+                    console.log('Wrong network! Switching to Sepolia...');
+                    try {
+                        await window.ethereum.request({
+                            method: 'wallet_switchEthereumChain',
+                            params: [{ chainId: NETWORK_CONFIG.sepolia.chainId }]
+                        });
+                        return connectWallet(); // retry after switch
+                    } catch (switchError) {
+                        if (switchError.code === 4902) {
+                            await window.ethereum.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [{
+                                    chainId: NETWORK_CONFIG.sepolia.chainId,
+                                    chainName: NETWORK_CONFIG.sepolia.name,
+                                    rpcUrls: [NETWORK_CONFIG.sepolia.rpcUrl],
+                                    nativeCurrency: {
+                                        name: 'Ether',
+                                        symbol: 'ETH',
+                                        decimals: 18
+                                    }
+                                }]
+                            });
+                            return connectWallet();
+                        }
+                        throw switchError;
+                    }
+                }
+
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+                // Check if admin
+                try {
+                    const adminAddress = await contract.admin();
+                    isAdmin = adminAddress.toLowerCase() === currentAccount.toLowerCase();
+                    
+                    console.log('=== ADMIN CHECK ===');
+                    console.log('Contract admin address:', adminAddress);
+                    console.log('Current account:', currentAccount);
+                    console.log('Is admin:', isAdmin);
+                    console.log('==================');
+                } catch (error) {
+                    console.log('Could not check admin status:', error);
+                }
+
+                // Check user roles
+                try {
+                    userRoles.farmer = await contract.roles(currentAccount, ROLE_HASHES.FARMER);
+                    userRoles.slaughterhouse = await contract.roles(currentAccount, ROLE_HASHES.SLAUGHTERHOUSE);
+                    userRoles.authority = await contract.roles(currentAccount, ROLE_HASHES.AUTHORITY);
+                    userRoles.distributor = await contract.roles(currentAccount, ROLE_HASHES.DISTRIBUTOR);
+                    userRoles.retailer = await contract.roles(currentAccount, ROLE_HASHES.RETAILER);
+                    userRoles.consumer = true; // Everyone can track
+                } catch (error) {
+                    console.log('Could not check roles:', error);
+                }
+
+                // Update UI
+                updateWalletStatus(true);
+                updateNetworkInfo();
+                updateRoleSidebar();
+
+                // Load transaction history
+                loadTransactionHistory();
+
+                // Enable grant role button
+                document.getElementById('grantRoleBtn').disabled = false;
+
+                if (isAdmin) {
+                    addTransaction('Admin Access Granted', 'success');
+                    switchDashboard('admin');
+                } else if (userRoles.farmer) {
+                    addTransaction('Farmer Access Detected', 'success');
+                    switchDashboard('farmer');
+                } else if (userRoles.authority) {
+                    addTransaction('Authority Access Detected', 'success');
+                    switchDashboard('authority');
+                } else if (userRoles.slaughterhouse) {
+                    addTransaction('Slaughterhouse Access Detected', 'success');
+                    switchDashboard('slaughterhouse');
+                } else if (userRoles.distributor) {
+                    addTransaction('Distributor Access Detected', 'success');
+                    switchDashboard('distributor');
+                } else if (userRoles.retailer) {
+                    addTransaction('Retailer Access Detected', 'success');
+                    switchDashboard('retailer');
+                } else {
+                    addTransaction('Consumer Access', 'success');
+                    switchDashboard('consumer');
+                }
+
+                return true;
+            } catch (error) {
+                console.error('Connection error:', error);
+                updateStatus('Failed to connect wallet', false);
+                return false;
+            }
+        }
+
+        function handleAccountsChanged(accounts) {
+            if (accounts.length === 0) {
+                disconnectWallet();
+            } else {
+                currentAccount = accounts[0];
+                updateWalletStatus(true);
+            }
+        }
+
+        async function handleChainChanged(chainId) {
+            // Keep user on Sepolia without reloading
+            const target = NETWORK_CONFIG.sepolia.chainId;
+            if (chainId !== target) {
+                try {
+                    await window.ethereum.request({
+                        method: 'wallet_switchEthereumChain',
+                        params: [{ chainId: target }]
+                    });
+                } catch (switchError) {
+                    if (switchError.code === 4902) {
+                        alert('Please add Sepolia network in MetaMask');
+                    }
+                }
+            }
+        }
+
+        function disconnectWallet() {
+            currentAccount = null;
+            signer = null;
+            contract = null;
+            isAdmin = false;
+            updateWalletStatus(false);
+            document.getElementById('grantRoleBtn').disabled = true;
+        }
+
+        async function updateNetworkInfo() {
+            try {
+                const blockNumber = await provider.getBlockNumber();
+                const network = await provider.getNetwork();
+                
+                document.getElementById('blockNumber').textContent = '#' + blockNumber;
+                document.getElementById('chainId').textContent = network.chainId;
+
+                const onSepolia = network.chainId === 11155111n;
+                document.getElementById('networkStatus').textContent = 'Network: ' + (onSepolia ? 'Sepolia Testnet ✓' : 'Wrong Network ⚠');
+                document.getElementById('networkStatus').style.color = onSepolia ? '#22c55e' : '#ef4444';
+                document.getElementById('syncStatus').textContent = onSepolia ? 'Synchronized' : 'Network Mismatch';
+                document.getElementById('syncStatus').style.color = onSepolia ? '#22c55e' : '#ef4444';
+                document.getElementById('accountDisplay').textContent = formatAddress(currentAccount);
+
+                // Update display
+                const displayAccount = document.querySelector('[id="accountDisplay"]');
+                if (displayAccount) {
+                    displayAccount.textContent = formatAddress(currentAccount);
+                }
+            } catch (error) {
+                console.error('Network info error:', error);
+            }
+        }
+
+        function updateWalletStatus(connected) {
+            const badge = document.getElementById('walletStatus');
+            const btn = document.getElementById('connectBtn');
+            const disconnectBtn = document.getElementById('disconnectBtn');
+            const accountDisplay = document.getElementById('accountAddressDisplay');
+
+            if (connected) {
+                // Update status badge
+                badge.className = 'status-badge status-connected fade-in';
+                badge.innerHTML = `<span id="walletDot" style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #22c55e;"></span> Connected`;
+                
+                // Hide connect button
+                btn.classList.add('hidden');
+                
+                // Show disconnect button
+                disconnectBtn.classList.remove('hidden');
+                
+                // Show account address
+                accountDisplay.classList.remove('hidden');
+                accountDisplay.textContent = formatAddress(currentAccount);
+            } else {
+                // Update status badge
+                badge.className = 'status-badge status-disconnected';
+                badge.innerHTML = `<span id="walletDot" style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ef4444;"></span> Not Connected`;
+                
+                // Show connect button
+                btn.classList.remove('hidden');
+                btn.disabled = false;
+                
+                // Hide disconnect button
+                disconnectBtn.classList.add('hidden');
+                
+                // Hide account address
+                accountDisplay.classList.add('hidden');
+                accountDisplay.textContent = 'Not Connected';
+            }
+        }
+
+        function disconnectWallet() {
+            currentAccount = null;
+            signer = null;
+            contract = null;
+            isAdmin = false;
+            
+            updateWalletStatus(false);
+            
+            // Reset UI
+            document.getElementById('grantRoleBtn').disabled = true;
+            document.getElementById('chainId').textContent = '-';
+            document.getElementById('blockNumber').textContent = '-';
+            document.getElementById('accountDisplay').textContent = 'Not connected';
+            document.getElementById('syncStatus').textContent = 'Disconnected';
+            document.getElementById('syncStatus').style.color = '#6c757d';
+            document.getElementById('networkStatus').textContent = 'Network: Disconnected';
+            
+            addTransaction('Wallet Disconnected', 'error');
+        }
+
+        async function grantRole() {
+            if (!currentAccount || !contract) {
+                alert('Please connect your wallet first');
+                return;
+            }
+
+            const address = document.getElementById('grantAddress').value.trim();
+            const roleKey = document.getElementById('roleSelect').value;
+            const statusEl = document.getElementById('grantStatus');
+
+            if (!address || !roleKey) {
+                statusEl.textContent = '❌ Please fill in all fields';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
+                statusEl.textContent = '❌ Invalid Ethereum address';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Waiting for MetaMask confirmation...';
+                statusEl.style.color = '#f59e0b';
+
+                console.log('Using CONTRACT_ADDRESS:', CONTRACT_ADDRESS);
+                console.log('Contract instance:', contract.target);
+
+                const roleHash = ROLE_HASHES[roleKey];
+                const tx = await contract.grantRole(roleHash, address);
+
+                statusEl.textContent = '⏳ Transaction pending... ' + tx.hash.substring(0, 10) + '...';
+                
+                const receipt = await tx.wait();
+
+                statusEl.textContent = '✅ Role granted successfully!';
+                statusEl.style.color = '#22c55e';
+
+                // Clear inputs
+                document.getElementById('grantAddress').value = '';
+                document.getElementById('roleSelect').value = '';
+
+                // Add to transaction history
+                addTransaction(`Role Granted: ${roleKey} to ${formatAddress(address)}`, 'success');
+
+                // Reset status after 3 seconds
+                setTimeout(() => {
+                    statusEl.textContent = '';
+                }, 3000);
+
+            } catch (error) {
+                console.error('Grant role error:', error);
+                let errorMsg = error.message;
+                if (error.reason) errorMsg = error.reason;
+                if (error.shortMessage) errorMsg = error.shortMessage;
+
+                statusEl.textContent = '❌ Error: ' + errorMsg.substring(0, 50);
+                statusEl.style.color = '#ef4444';
+                addTransaction(`Failed: ${roleKey} grant`, 'error');
+            }
+        }
+
+        function addTransaction(message, type) {
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2, '0') + ':' + 
+                           now.getMinutes().toString().padStart(2, '0');
+
+            txHistory.unshift({ message, type, time: timeStr });
+            if (txHistory.length > 5) txHistory.pop();
+
+            updateTransactionDisplay();
+        }
+
+        function updateTransactionDisplay() {
+            const txList = document.getElementById('txList');
+            
+            if (txHistory.length === 0) {
+                txList.innerHTML = '<div class="p-6 text-center text-gray-500"><p class="text-sm">No transactions yet.</p></div>';
+                return;
+            }
+
+            txList.innerHTML = txHistory.map(tx => {
+                const isSuccess = tx.type === 'success';
+                const icon = isSuccess ? '✅' : '❌';
+                const bgColor = isSuccess ? 'bg-green-500/20' : 'bg-red-500/20';
+                const dotColor = isSuccess ? 'bg-green-500' : 'bg-red-500';
+
+                return `
+                    <div class="p-4 flex items-center justify-between hover:bg-white/5 transition-colors">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-8 h-8 rounded-full ${bgColor} flex items-center justify-center">
+                                <div class="w-2 h-2 rounded-full ${dotColor}"></div>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold">${tx.message}</p>
+                            </div>
+                        </div>
+                        <span class="mono text-[10px] text-orange-500">${tx.time}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function loadTransactionHistory() {
+            // Load from localStorage if available
+            const saved = localStorage.getItem('wagyu_tx_history');
+            if (saved) {
+                txHistory = JSON.parse(saved);
+                updateTransactionDisplay();
+            }
+        }
+
+        function saveTransactionHistory() {
+            localStorage.setItem('wagyu_tx_history', JSON.stringify(txHistory));
+        }
+
+        function updateStatus(message, isSuccess) {
+            const statusEl = document.getElementById('grantStatus');
+            if (statusEl) {
+                statusEl.textContent = (isSuccess ? '✅ ' : '❌ ') + message;
+                statusEl.style.color = isSuccess ? '#22c55e' : '#ef4444';
+            }
+        }
+
+        function formatAddress(address) {
+            if (!address) return 'Not connected';
+            return address.substring(0, 6) + '...' + address.substring(address.length - 4);
+        }
+
+        function setupEventListeners() {
+            // Role select change
+            document.getElementById('roleSelect').addEventListener('change', () => {
+                const address = document.getElementById('grantAddress').value;
+                document.getElementById('grantRoleBtn').disabled = !address || 
+                    !document.getElementById('roleSelect').value || 
+                    !currentAccount;
+            });
+
+            // Address input change
+            document.getElementById('grantAddress').addEventListener('input', () => {
+                const address = document.getElementById('grantAddress').value;
+                document.getElementById('grantRoleBtn').disabled = !address || 
+                    !document.getElementById('roleSelect').value || 
+                    !currentAccount;
+            });
+
+            // Save history when changed
+            setInterval(saveTransactionHistory, 5000);
+        }
+
+        // ============ DASHBOARD SWITCHING ============
+        function switchDashboard(dashboard) {
+            // Hide all dashboards
+            document.getElementById('dashboard-admin').classList.add('hidden');
+            document.getElementById('dashboard-farmer').classList.add('hidden');
+            document.getElementById('dashboard-authority').classList.add('hidden');
+            document.getElementById('dashboard-slaughterhouse').classList.add('hidden');
+            document.getElementById('dashboard-distributor').classList.add('hidden');
+            document.getElementById('dashboard-retailer').classList.add('hidden');
+            document.getElementById('dashboard-consumer').classList.add('hidden');
+
+            // Show selected dashboard
+            document.getElementById(`dashboard-${dashboard}`).classList.remove('hidden');
+            activeDashboard = dashboard;
+
+            // Load available batches if consumer dashboard is opened
+            if (dashboard === 'consumer') {
+                loadAvailableBatches();
+            }
+
+            // Update sidebar highlighting
+            document.querySelectorAll('[id^="role-"]').forEach(el => {
+                const dot = el.querySelector('div:last-child');
+                dot.className = 'w-2 h-2 rounded-full bg-gray-600';
+            });
+
+            const activeRole = document.getElementById(`role-${dashboard}`);
+            if (activeRole) {
+                const dot = activeRole.querySelector('div:last-child');
+                dot.className = 'w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_8px_rgba(246,133,27,1)]';
+            }
+        }
+
+        function updateRoleSidebar() {
+            document.getElementById('no-roles').classList.add('hidden');
+
+            if (isAdmin) {
+                document.getElementById('role-admin').classList.remove('hidden');
+            }
+            if (userRoles.farmer) {
+                document.getElementById('role-farmer').classList.remove('hidden');
+            }
+            if (userRoles.authority) {
+                document.getElementById('role-authority').classList.remove('hidden');
+            }
+            if (userRoles.slaughterhouse) {
+                document.getElementById('role-slaughterhouse').classList.remove('hidden');
+            }
+            if (userRoles.distributor) {
+                document.getElementById('role-distributor').classList.remove('hidden');
+            }
+            if (userRoles.retailer) {
+                document.getElementById('role-retailer').classList.remove('hidden');
+            }
+            // Consumer always visible
+            document.getElementById('role-consumer').classList.remove('hidden');
+        }
+
+        // ============ FARMER FUNCTIONS ============
+        async function createBatch() {
+            if (!currentAccount || !contract) {
+                alert('Please connect wallet first');
+                return;
+            }
+
+            const batchId = document.getElementById('farmerBatchId').value.trim();
+            const productName = document.getElementById('farmerProductName').value.trim();
+            const statusEl = document.getElementById('farmerStatus');
+
+            if (!batchId || !productName) {
+                statusEl.textContent = '❌ Please fill in all fields';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Checking permissions...';
+                statusEl.style.color = '#f59e0b';
+
+                // Check if user has FARMER_ROLE
+                const farmerRole = await contract.FARMER_ROLE();
+                const hasRole = await contract.roles(currentAccount, farmerRole);
+                
+                if (!hasRole) {
+                    statusEl.textContent = '❌ You need FARMER_ROLE. Ask admin to grant it in Admin Dashboard.';
+                    statusEl.style.color = '#ef4444';
+                    return;
+                }
+
+                statusEl.textContent = '⏳ Creating batch...';
+                
+                const tx = await contract.createBatch(batchId, productName);
+                await tx.wait();
+
+                statusEl.textContent = '✅ Batch created successfully!';
+                statusEl.style.color = '#22c55e';
+
+                document.getElementById('farmerBatchId').value = '';
+                document.getElementById('farmerProductName').value = '';
+
+                // Track locally for view-only table
+                batchList.unshift({ batchId, productName, producer: currentAccount });
+                saveBatchList();
+                renderBatchTable();
+
+                addTransaction(`Batch Created: ${batchId}`, 'success');
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Create batch error:', error);
+                let errorMsg = '❌ Error: ';
+                if (error.message?.includes('missing revert data')) {
+                    errorMsg += 'You may not have FARMER_ROLE. Contact admin to grant permissions.';
+                } else {
+                    errorMsg += (error.reason || error.shortMessage || error.message).substring(0, 80);
+                }
+                statusEl.textContent = errorMsg;
+                statusEl.style.color = '#ef4444';
+            }
+        }
+
+        async function transferBatch() {
+            if (!currentAccount || !contract) return;
+
+            const batchId = document.getElementById('transferBatchId').value.trim();
+            const address = document.getElementById('transferAddress').value.trim();
+            const statusEl = document.getElementById('transferStatus');
+
+            if (!batchId || !address) {
+                statusEl.textContent = '❌ Please fill in all fields';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
+                statusEl.textContent = '❌ Invalid address';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Transferring batch...';
+                statusEl.style.color = '#f59e0b';
+
+                const tx = await contract.transferBatch(batchId, address);
+                await tx.wait();
+
+                statusEl.textContent = '✅ Batch transferred!';
+                statusEl.style.color = '#22c55e';
+
+                document.getElementById('transferBatchId').value = '';
+                document.getElementById('transferAddress').value = '';
+
+                addTransaction(`Batch Transferred: ${batchId}`, 'success');
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Transfer error:', error);
+                statusEl.textContent = '❌ Error: ' + (error.reason || error.shortMessage || error.message).substring(0, 50);
+                statusEl.style.color = '#ef4444';
+            }
+        }
+
+        // ============ AUTHORITY FUNCTIONS ============
+        async function issueCertificate() {
+            if (!currentAccount || !contract) return;
+
+            const batchId = document.getElementById('certBatchId').value.trim();
+            const certHash = document.getElementById('certHash').value.trim();
+            const statusEl = document.getElementById('certStatus');
+
+            if (!batchId || !certHash) {
+                statusEl.textContent = '❌ Please fill in all fields';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Checking permissions...';
+                statusEl.style.color = '#f59e0b';
+
+                // Check if user has AUTHORITY_ROLE
+                const authorityRole = await contract.AUTHORITY_ROLE();
+                const hasRole = await contract.roles(currentAccount, authorityRole);
+                
+                if (!hasRole) {
+                    statusEl.textContent = '❌ You need AUTHORITY_ROLE. Ask admin to grant it.';
+                    statusEl.style.color = '#ef4444';
+                    return;
+                }
+
+                // Check batch state before attempting
+                statusEl.textContent = '⏳ Verifying batch state...';
+                const batch = await contract.getBatch(batchId);
+                
+                // batch[3] = currentOwner, batch[4] = status
+                if (batch[3].toLowerCase() !== currentAccount.toLowerCase()) {
+                    statusEl.textContent = '❌ You must be the batch owner. Slaughterhouse needs to transfer this batch to you first!';
+                    statusEl.style.color = '#ef4444';
+                    return;
+                }
+
+                if (batch[4] !== 'Slaughtered') {
+                    statusEl.textContent = `❌ Batch must be in "Slaughtered" status. Current status: ${batch[4]}`;
+                    statusEl.style.color = '#ef4444';
+                    return;
+                }
+
+                statusEl.textContent = '⏳ Issuing certificate...';
+
+                const tx = await contract.setHalalCertificate(batchId, certHash);
+                await tx.wait();
+
+                statusEl.textContent = '✅ Certificate issued!';
+                statusEl.style.color = '#22c55e';
+
+                document.getElementById('certBatchId').value = '';
+                document.getElementById('certHash').value = '';
+
+                addTransaction(`Certificate Issued: ${batchId}`, 'success');
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Certificate error:', error);
+                let errorMsg = '❌ Error: ';
+                if (error.message?.includes('missing revert data')) {
+                    errorMsg += 'Missing permissions or invalid batch state.';
+                } else {
+                    errorMsg += (error.reason || error.shortMessage || error.message).substring(0, 80);
+                }
+                statusEl.textContent = errorMsg;
+                statusEl.style.color = '#ef4444';
+            }
+        }
+
+        async function authTransferToDistributor() {
+            if (!currentAccount || !contract) return;
+
+            const batchId = document.getElementById('authTransferBatchId').value.trim();
+            const distributorAddr = document.getElementById('distributorAddress').value.trim();
+            const statusEl = document.getElementById('authTransferStatus');
+
+            if (!batchId || !distributorAddr) {
+                statusEl.textContent = '❌ Please fill in all fields';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            if (!/^0x[a-fA-F0-9]{40}$/.test(distributorAddr)) {
+                statusEl.textContent = '❌ Invalid distributor address';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Checking permissions...';
+                statusEl.style.color = '#f59e0b';
+
+                // Check if user has AUTHORITY_ROLE
+                const authorityRole = await contract.AUTHORITY_ROLE();
+                const hasRole = await contract.roles(currentAccount, authorityRole);
+                
+                if (!hasRole) {
+                    statusEl.textContent = '❌ You need AUTHORITY_ROLE. Ask admin to grant it.';
+                    statusEl.style.color = '#ef4444';
+                    return;
+                }
+
+                // Check batch state
+                statusEl.textContent = '⏳ Verifying batch state...';
+                const batch = await contract.getBatch(batchId);
+                
+                if (batch[3].toLowerCase() !== currentAccount.toLowerCase()) {
+                    statusEl.textContent = '❌ You must be the batch owner to transfer.';
+                    statusEl.style.color = '#ef4444';
+                    return;
+                }
+
+                if (batch[4] !== 'Certified Halal') {
+                    statusEl.textContent = `❌ Batch must be "Certified Halal". Current status: ${batch[4]}`;
+                    statusEl.style.color = '#ef4444';
+                    return;
+                }
+
+                statusEl.textContent = '⏳ Transferring to distributor...';
+
+                const tx = await contract.transferToDistributor(batchId, distributorAddr);
+                await tx.wait();
+
+                statusEl.textContent = '✅ Transferred to distributor!';
+                statusEl.style.color = '#22c55e';
+
+                document.getElementById('authTransferBatchId').value = '';
+                document.getElementById('distributorAddress').value = '';
+                addTransaction(`Transferred to Distributor: ${batchId}`, 'success');
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Transfer to distributor error:', error);
+                let errorMsg = '❌ Error: ';
+                if (error.message?.includes('missing revert data')) {
+                    errorMsg += 'You need AUTHORITY_ROLE or batch is in wrong status.';
+                } else {
+                    errorMsg += (error.reason || error.shortMessage || error.message).substring(0, 80);
+                }
+                statusEl.textContent = errorMsg;
+                statusEl.style.color = '#ef4444';
+            }
+        }
+
+        // ============ SLAUGHTERHOUSE FUNCTIONS ============
+        async function confirmSlaughter() {
+            if (!currentAccount || !contract) return;
+
+            const batchId = document.getElementById('slaughterBatchId').value.trim();
+            const statusEl = document.getElementById('slaughterStatus');
+
+            if (!batchId) {
+                statusEl.textContent = '❌ Please enter batch ID';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Checking permissions...';
+                statusEl.style.color = '#f59e0b';
+
+                // Check if user has SLAUGHTERHOUSE_ROLE
+                const slaughterhouseRole = await contract.SLAUGHTERHOUSE_ROLE();
+                const hasRole = await contract.roles(currentAccount, slaughterhouseRole);
+                
+                if (!hasRole) {
+                    statusEl.textContent = '❌ You need SLAUGHTERHOUSE_ROLE. Ask admin to grant it.';
+                    statusEl.style.color = '#ef4444';
+                    return;
+                }
+
+                statusEl.textContent = '⏳ Confirming slaughter...';
+
+                const tx = await contract.confirmSlaughter(batchId);
+                await tx.wait();
+
+                statusEl.textContent = '✅ Slaughter confirmed!';
+                statusEl.style.color = '#22c55e';
+
+                document.getElementById('slaughterBatchId').value = '';
+                addTransaction(`Slaughter Confirmed: ${batchId}`, 'success');
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Confirm slaughter error:', error);
+                let errorMsg = '❌ Error: ';
+                if (error.message?.includes('missing revert data')) {
+                    errorMsg += 'You need SLAUGHTERHOUSE_ROLE or batch is in wrong status.';
+                } else {
+                    errorMsg += (error.reason || error.shortMessage || error.message).substring(0, 80);
+                }
+                statusEl.textContent = errorMsg;
+                statusEl.style.color = '#ef4444';
+            }
+        }
+
+        async function transferToAuthority() {
+            if (!currentAccount || !contract) return;
+
+            const batchId = document.getElementById('transferToAuthBatchId').value.trim();
+            const authorityAddr = document.getElementById('authorityAddress').value.trim();
+            const statusEl = document.getElementById('transferToAuthStatus');
+
+            if (!batchId || !authorityAddr) {
+                statusEl.textContent = '❌ Please fill in all fields';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            if (!/^0x[a-fA-F0-9]{40}$/.test(authorityAddr)) {
+                statusEl.textContent = '❌ Invalid authority address';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Checking permissions...';
+                statusEl.style.color = '#f59e0b';
+
+                // Check if user has SLAUGHTERHOUSE_ROLE
+                const slaughterhouseRole = await contract.SLAUGHTERHOUSE_ROLE();
+                const hasRole = await contract.roles(currentAccount, slaughterhouseRole);
+                
+                if (!hasRole) {
+                    statusEl.textContent = '❌ You need SLAUGHTERHOUSE_ROLE. Ask admin to grant it.';
+                    statusEl.style.color = '#ef4444';
+                    return;
+                }
+
+                statusEl.textContent = '⏳ Transferring to authority...';
+
+                const tx = await contract.transferToAuthority(batchId, authorityAddr);
+                await tx.wait();
+
+                statusEl.textContent = '✅ Transferred to authority!';
+                statusEl.style.color = '#22c55e';
+
+                document.getElementById('transferToAuthBatchId').value = '';
+                document.getElementById('authorityAddress').value = '';
+                addTransaction(`Transferred to Authority: ${batchId}`, 'success');
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Transfer to authority error:', error);
+                let errorMsg = '❌ Error: ';
+                if (error.message?.includes('missing revert data')) {
+                    errorMsg += 'You need SLAUGHTERHOUSE_ROLE or batch is in wrong status.';
+                } else {
+                    errorMsg += (error.reason || error.shortMessage || error.message).substring(0, 80);
+                }
+                statusEl.textContent = errorMsg;
+                statusEl.style.color = '#ef4444';
+            }
+        }
+
+        async function updateStatus() {
+            if (!currentAccount || !contract) return;
+
+            const batchId = document.getElementById('statusBatchId').value.trim();
+            const newStatus = document.getElementById('newStatus').value;
+            const statusEl = document.getElementById('statusUpdateStatus');
+
+            if (!batchId || !newStatus) {
+                statusEl.textContent = '❌ Please fill in all fields';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Updating status...';
+                statusEl.style.color = '#f59e0b';
+
+                const tx = await contract.updateStatus(batchId, parseInt(newStatus));
+                await tx.wait();
+
+                const statusNames = ['Produced', 'Certified', 'In Transit', 'At Retailer', 'Sold'];
+                statusEl.textContent = `✅ Status updated to: ${statusNames[newStatus]}`;
+                statusEl.style.color = '#22c55e';
+
+                document.getElementById('statusBatchId').value = '';
+
+                addTransaction(`Status Updated: ${batchId}`, 'success');
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Update status error:', error);
+                let errorMsg = '❌ Error: ';
+                if (error.message?.includes('missing revert data')) {
+                    errorMsg += 'You must be the batch owner to update status.';
+                } else {
+                    errorMsg += (error.reason || error.shortMessage || error.message).substring(0, 80);
+                }
+                statusEl.textContent = errorMsg;
+                statusEl.style.color = '#ef4444';
+            }
+        }
+
+        async function transferToRetailer() {
+            if (!currentAccount || !contract) return;
+
+            const batchId = document.getElementById('distTransferBatchId').value.trim();
+            const address = document.getElementById('retailerAddress').value.trim();
+            const statusEl = document.getElementById('distTransferStatus');
+
+            if (!batchId || !address) {
+                statusEl.textContent = '❌ Please fill in all fields';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
+                statusEl.textContent = '❌ Invalid address';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Transferring to retailer...';
+                statusEl.style.color = '#f59e0b';
+
+                const tx = await contract.transferBatch(batchId, address);
+                await tx.wait();
+
+                statusEl.textContent = '✅ Transferred to retailer!';
+                statusEl.style.color = '#22c55e';
+
+                document.getElementById('distTransferBatchId').value = '';
+                document.getElementById('retailerAddress').value = '';
+
+                addTransaction(`Transferred to Retailer: ${batchId}`, 'success');
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Transfer error:', error);
+                let errorMsg = '❌ Error: ';
+                if (error.message?.includes('missing revert data')) {
+                    errorMsg += 'You must be the batch owner to transfer.';
+                } else {
+                    errorMsg += (error.reason || error.shortMessage || error.message).substring(0, 80);
+                }
+                statusEl.textContent = errorMsg;
+                statusEl.style.color = '#ef4444';
+            }
+        }
+
+        // ============ DISTRIBUTOR FUNCTIONS ============
+        async function distributorUpdateStatus() {
+            if (!currentAccount || !contract) return;
+
+            const batchId = document.getElementById('distStatusBatchId').value.trim();
+            const newStatus = document.getElementById('distNewStatus').value;
+            const statusEl = document.getElementById('distStatusUpdateStatus');
+
+            if (!batchId || !newStatus) {
+                statusEl.textContent = '❌ Please fill in all fields';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Updating status...';
+                statusEl.style.color = '#f59e0b';
+
+                const tx = await contract.updateStatus(batchId, parseInt(newStatus));
+                await tx.wait();
+
+                const statusNames = ['Created', 'Slaughtered', 'Certified Halal', 'In Transit', 'At Retailer', 'Sold'];
+                statusEl.textContent = `✅ Status updated to: ${statusNames[newStatus]}`;
+                statusEl.style.color = '#22c55e';
+
+                document.getElementById('distStatusBatchId').value = '';
+
+                addTransaction(`Distributor: Status Updated - ${batchId}`, 'success');
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Distributor update status error:', error);
+                statusEl.textContent = '❌ Error: ' + (error.reason || error.shortMessage || error.message).substring(0, 50);
+                statusEl.style.color = '#ef4444';
+            }
+        }
+
+        async function distributorTransferToRetailer() {
+            if (!currentAccount || !contract) return;
+
+            const batchId = document.getElementById('distRetailerBatchId').value.trim();
+            const address = document.getElementById('distRetailerAddress').value.trim();
+            const statusEl = document.getElementById('distRetailerTransferStatus');
+
+            if (!batchId || !address) {
+                statusEl.textContent = '❌ Please fill in all fields';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
+                statusEl.textContent = '❌ Invalid retailer address';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Transferring to retailer...';
+                statusEl.style.color = '#f59e0b';
+
+                const tx = await contract.transferBatch(batchId, address);
+                await tx.wait();
+
+                statusEl.textContent = '✅ Transferred to retailer!';
+                statusEl.style.color = '#22c55e';
+
+                document.getElementById('distRetailerBatchId').value = '';
+                document.getElementById('distRetailerAddress').value = '';
+
+                addTransaction(`Distributor: Transferred to Retailer - ${batchId}`, 'success');
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Distributor transfer error:', error);
+                statusEl.textContent = '❌ Error: ' + (error.reason || error.shortMessage || error.message).substring(0, 50);
+                statusEl.style.color = '#ef4444';
+            }
+        }
+
+        // ============ RETAILER FUNCTIONS ============
+        async function verifyBatchReceipt() {
+            if (!currentAccount || !contract) return;
+
+            const batchId = document.getElementById('retailReceiveBatchId').value.trim();
+            const statusEl = document.getElementById('retailReceiveStatus');
+
+            if (!batchId) {
+                statusEl.textContent = '❌ Please enter batch ID';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Verifying batch receipt...';
+                statusEl.style.color = '#f59e0b';
+
+                // Fetch batch details to verify it exists and check current status
+                const batch = await contract.getBatch(batchId);
+                
+                if (!batch[0]) {
+                    statusEl.textContent = '❌ Batch not found';
+                    statusEl.style.color = '#ef4444';
+                    return;
+                }
+
+                // Check if current user is the owner (batch[3] is currentOwner)
+                if (batch[3].toLowerCase() !== currentAccount.toLowerCase()) {
+                    statusEl.textContent = '❌ You are not the current owner of this batch';
+                    statusEl.style.color = '#ef4444';
+                    return;
+                }
+
+                // Update status to "At Retailer" (status code 4)
+                statusEl.textContent = '⏳ Confirming batch receipt on blockchain...';
+                const tx = await contract.updateStatus(batchId, 4);
+                await tx.wait();
+
+                statusEl.textContent = '✅ Batch receipt confirmed on blockchain!';
+                statusEl.style.color = '#22c55e';
+
+                document.getElementById('retailReceiveBatchId').value = '';
+                addTransaction(`Batch Received: ${batchId}`, 'success');
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Verify receipt error:', error);
+                statusEl.textContent = '❌ Error: ' + (error.reason || error.shortMessage || error.message).substring(0, 50);
+                statusEl.style.color = '#ef4444';
+            }
+        }
+
+        async function transferToConsumer() {
+            if (!currentAccount || !contract) return;
+
+            const batchId = document.getElementById('retailTransferBatchId').value.trim();
+            const consumerAddr = document.getElementById('consumerAddress').value.trim();
+            const statusEl = document.getElementById('retailTransferStatus');
+
+            if (!batchId || !consumerAddr) {
+                statusEl.textContent = '❌ Please fill in all fields';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            if (!/^0x[a-fA-F0-9]{40}$/.test(consumerAddr)) {
+                statusEl.textContent = '❌ Invalid consumer address';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Transferring to consumer...';
+                statusEl.style.color = '#f59e0b';
+
+                const tx = await contract.transferBatch(batchId, consumerAddr);
+                await tx.wait();
+
+                statusEl.textContent = '✅ Transferred to consumer!';
+                statusEl.style.color = '#22c55e';
+
+                document.getElementById('retailTransferBatchId').value = '';
+                document.getElementById('consumerAddress').value = '';
+
+                addTransaction(`Transferred to Consumer: ${batchId}`, 'success');
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Transfer to consumer error:', error);
+                statusEl.textContent = '❌ Error: ' + (error.reason || error.shortMessage || error.message).substring(0, 50);
+                statusEl.style.color = '#ef4444';
+            }
+        }
+
+        // Load available batches for consumer dashboard (view-only table)
+        async function loadAvailableBatches() {
+            try {
+                // First try to sync from blockchain
+                await syncBatchesFromChain();
+                
+                // If blockchain sync is empty, fallback to localStorage
+                if (batchList.length === 0) {
+                    loadSavedBatchList();
+                }
+                
+                renderBatchTable();
+            } catch (error) {
+                console.error('Load batches error:', error);
+                // Fallback to localStorage if sync fails
+                loadSavedBatchList();
+                renderBatchTable();
+            }
+        }
+
+        function renderBatchTable() {
+            const targetIds = ['availableBatchesList', 'availableBatchesSidebar'];
+            const emptyHtml = `<div class="text-xs text-gray-500 text-center py-6">No batches yet. Farmers can create a batch to populate this table.</div>`;
+
+            targetIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+
+                if (batchList.length === 0) {
+                    el.innerHTML = emptyHtml;
+                    return;
+                }
+
+                el.innerHTML = `
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs mono border-collapse">
+                            <thead class="text-gray-400 uppercase tracking-wider">
+                                <tr class="border-b border-white/10">
+                                    <th class="py-3 px-2">Batch ID</th>
+                                    <th class="py-3 px-2">Product</th>
+                                    <th class="py-3 px-2">Producer</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${batchList.map(b => {
+                                    // Ensure batchId is a string
+                                    const batchIdStr = typeof b.batchId === 'string' ? b.batchId : String(b.batchId);
+                                    const productStr = typeof b.productName === 'string' ? b.productName : String(b.productName);
+                                    return `
+                                    <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                                        <td class="py-3 px-2 text-white">${batchIdStr}</td>
+                                        <td class="py-3 px-2 text-gray-200">${productStr}</td>
+                                        <td class="py-3 px-2 text-gray-300">${formatAddress(b.producer)}</td>
+                                    </tr>
+                                `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            });
+        }
+
+        function saveBatchList() {
+            localStorage.setItem('wagyu_batch_list', JSON.stringify(batchList.slice(0, 100)));
+        }
+
+        function loadSavedBatchList() {
+            const saved = localStorage.getItem('wagyu_batch_list');
+            if (saved) {
+                try {
+                    batchList = JSON.parse(saved);
+                } catch (e) {
+                    batchList = [];
+                }
+            }
+        }
+
+        async function syncBatchesFromChain() {
+            if (!contract || !provider) {
+                console.warn('Contract or provider not available, using localStorage');
+                return;
+            }
+
+            try {
+                console.log('Syncing batches from blockchain...');
+                const filter = contract.filters.BatchCreated();
+                const logs = await contract.queryFilter(filter, 0, 'latest');
+                
+                console.log('Found', logs.length, 'batch creation events');
+
+                const seen = new Set();
+                batchList = logs.reverse().map(log => {
+                    let batchId, productName, producer;
+                    
+                    try {
+                        // Handle ethers.js v6 Result proxy objects
+                        if (log.args) {
+                            // Convert Proxy(Result) to array
+                            const argsArray = Array.isArray(log.args) ? log.args : Array.from(log.args);
+                            
+                            // Event: BatchCreated(string indexed batchId, string productName, address indexed farmer)
+                            // Index 0 = batchId, 1 = productName, 2 = farmer
+                            batchId = argsArray[0];
+                            productName = argsArray[1];
+                            producer = argsArray[2];
+                            
+                            // Fallback to named access if array access fails
+                            if (!batchId && log.args.batchId !== undefined) {
+                                batchId = log.args.batchId;
+                                productName = log.args.productName;
+                                producer = log.args.farmer;
+                            }
+                        }
+                        
+                        // Convert to string and trim
+                        if (batchId) {
+                            batchId = String(batchId).trim();
+                        }
+                        if (productName) {
+                            productName = String(productName).trim();
+                        }
+                        
+                        // Validate the data
+                        if (!batchId || batchId === 'undefined' || batchId.length === 0) {
+                            console.warn('Invalid batchId:', batchId, 'from log:', log.args);
+                            return null;
+                        }
+                        
+                        console.log('Parsed batch:', { batchId, productName });
+                        return { batchId, productName, producer };
+                    } catch (e) {
+                        console.error('Error parsing log:', e, 'log.args:', log.args);
+                        return null;
+                    }
+                }).filter(b => {
+                    if (!b || seen.has(b.batchId)) return false;
+                    seen.add(b.batchId);
+                    return true;
+                });
+
+                console.log('Synced batches from chain:', batchList);
+                saveBatchList();
+            } catch (error) {
+                console.error('Sync batches error:', error);
+                // Silently fail and let loadAvailableBatches fallback to localStorage
+            }
+        }
+
+        // ============ CONSUMER FUNCTIONS ============
+        async function trackBatch() {
+            if (!currentAccount || !contract) return;
+
+            const batchId = document.getElementById('trackBatchId').value.trim();
+            const statusEl = document.getElementById('trackStatus');
+
+            if (!batchId) {
+                statusEl.textContent = '❌ Please enter batch ID';
+                statusEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                statusEl.textContent = '⏳ Fetching batch info...';
+                statusEl.style.color = '#f59e0b';
+
+                const batch = await contract.getBatch(batchId);
+
+                // getBatch returns: (productName, farmer, slaughterhouse, currentOwner, status, halalCertHash, createdAt)
+                // Check if batch data exists by checking if productName is not empty
+                if (!batch[0]) {
+                    statusEl.textContent = '❌ Batch not found';
+                    statusEl.style.color = '#ef4444';
+                    return;
+                }
+
+                document.getElementById('infoBatchId').textContent = batchId;
+                document.getElementById('infoProd').textContent = batch[0]; // productName
+                document.getElementById('infoProducer').textContent = formatAddress(batch[1]); // farmer
+                document.getElementById('infoOwner').textContent = formatAddress(batch[3]); // currentOwner
+                document.getElementById('infoStatus').textContent = batch[4] || 'Created'; // status (already as string)
+                
+                // Display halal certificate hash - show "Not Certified" if empty
+                const certHash = batch[5]?.trim();
+                document.getElementById('infoCert').textContent = certHash && certHash.length > 0 ? certHash : 'Not Certified'; // halalCertHash
+                
+                // Format the created date properly
+                const createdAtMs = Number(batch[6]) * 1000; // Convert seconds to milliseconds
+                const createdDate = new Date(createdAtMs);
+                const formattedDate = createdDate.toLocaleDateString('en-US', { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                document.getElementById('infoCreated').textContent = formattedDate;
+
+                document.getElementById('batchInfo').classList.remove('hidden');
+                statusEl.textContent = '✅ Batch found!';
+                statusEl.style.color = '#22c55e';
+
+                setTimeout(() => statusEl.textContent = '', 3000);
+            } catch (error) {
+                console.error('Track error:', error);
+                statusEl.textContent = '❌ Error: ' + (error.reason || error.shortMessage || error.message).substring(0, 50);
+                statusEl.style.color = '#ef4444';
+                document.getElementById('batchInfo').classList.add('hidden');
+            }
+        }
+
+        // Subtle interaction for the crystal cards
+        document.querySelectorAll('.crystal-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+            });
+        });
+    </script>
+</body>
+</html>

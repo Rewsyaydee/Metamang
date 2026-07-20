@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retailer Dashboard | WagyuChain</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.9.0/dist/ethers.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' font-family='Arial'>🥩</text></svg>">
+    <style>
+        :root { --metamask-orange: #F6851B; --metamask-gold: #E2761B; }
+        body { background: radial-gradient(circle at 0% 0%, #1a1a1a 0%, #030303 100%); color: #ffffff; font-family: 'Inter', sans-serif; }
+        .crystal-card { background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%); backdrop-filter: blur(12px); border: 1px solid rgba(246, 133, 27, 0.2); padding: 2rem; border-radius: 8px; }
+        .metamask-button { background: linear-gradient(135deg, var(--metamask-orange) 0%, var(--metamask-gold) 100%); color: white; font-weight: 700; padding: 0.75rem 1.5rem; border: none; border-radius: 4px; cursor: pointer; }
+        input { background: rgba(0,0,0,0.4) !important; border: 1px solid rgba(246, 133, 27, 0.3) !important; color: white !important; padding: 0.75rem !important; }
+        nav { background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(246, 133, 27, 0.2); padding: 1rem 2rem; display: flex; justify-content: space-between; }
+        .batch-info { background: rgba(0,0,0,0.2); padding: 1rem; border-left: 3px solid #f6851b; margin-top: 1rem; }
+        .qr-container { text-align: center; margin-top: 2rem; padding: 2rem; background: rgba(0,0,0,0.2); border-radius: 8px; }
+        .qr-container canvas { border: 2px solid #f6851b; padding: 1rem; background: white; }
+        .success-message { background: rgba(34, 197, 94, 0.1); color: #22c55e; padding: 1rem; margin: 1rem 0; }
+        .error-message { background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 1rem; margin: 1rem 0; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div><h1>🛒 WAGYU<span style="color: #f6851b;">RETAILER</span></h1></div>
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <span id="walletStatus" style="background: rgba(239, 68, 68, 0.2); color: #ef4444; padding: 0.25rem 0.75rem; border-radius: 4px; font-size: 0.75rem;">Not Connected</span>
+            <button class="metamask-button" id="connectBtn" onclick="connectWallet()">Connect MetaMask</button>
+            <a href="/public/index.html" style="color: #f6851b; text-decoration: none; margin-left: 1rem;">← Admin</a>
+        </div>
+    </nav>
+
+    <main style="max-width: 1200px; margin: 0 auto; padding: 1.5rem;">
+        <h2 style="font-size: 2rem; font-weight: 900; margin-bottom: 0.5rem;">📦 Manage Inventory</h2>
+        <p style="color: #999; margin-bottom: 2rem;">Generate QR codes and track batches in your store</p>
+
+        <div class="crystal-card" style="margin-bottom: 2rem;">
+            <h3 style="margin-top: 0; color: #f6851b; margin-bottom: 1.5rem;">🔍 Search Batch</h3>
+            
+            <form id="searchForm" onsubmit="handleSearchBatch(event)">
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 0.5rem; color: #f6851b; text-transform: uppercase; font-size: 0.875rem;">Batch ID</label>
+                    <input type="text" id="searchBatchId" placeholder="Enter batch ID" required style="width: 100%;">
+                </div>
+                <button type="submit" class="metamask-button" style="width: 100%; cursor: pointer;">Search Batch</button>
+            </form>
+
+            <div id="searchStatus" style="margin-top: 1rem;"></div>
+        </div>
+
+        <!-- Batch Details -->
+        <div id="batchDetails" style="display: none;">
+            <div class="crystal-card">
+                <h3 style="margin-top: 0; color: #f6851b; margin-bottom: 1.5rem;">📋 Batch Information</h3>
+                <div class="batch-info" id="batchInfo"></div>
+
+                <!-- QR Code for At Retailer status -->
+                <div id="qrSection" style="display: none;">
+                    <div class="qr-container">
+                        <h4>🔐 Product Verification QR</h4>
+                        <canvas id="qrCanvas" style="max-width: 300px;"></canvas>
+                        <p style="color: #999; margin-top: 1rem; font-size: 0.9rem;">Customers can scan to verify product authenticity</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const CONTRACT_ADDRESS = '0x10852194B6FD3591cF625B4fAa465a737070e98A';
+        const CONTRACT_ABI = [
+            "function getBatch(string memory batchId) external view returns (tuple(string batchId, string productName, address farmer, address currentOwner, uint8 status, string halalCertHash, uint256 createdAt))",
+        ];
+
+        let provider = null, signer = null, contract = null, currentAccount = null;
+
+        window.addEventListener('load', async () => {
+            if (typeof window.ethereum !== 'undefined') {
+                window.ethereum.on('accountsChanged', handleAccountsChanged);
+                window.ethereum.on('chainChanged', handleChainChanged);
+                const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                if (accounts.length > 0) await connectWallet();
+            }
+        });
+
+        async function connectWallet() {
+            try {
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                currentAccount = accounts[0];
+                await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0xaa36a7' }] });
+                provider = new ethers.BrowserProvider(window.ethereum);
+                signer = await provider.getSigner();
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+                updateWalletStatus(true);
+            } catch (error) {
+                console.error('Connection error:', error);
+                updateWalletStatus(false);
+            }
+        }
+
+        function updateWalletStatus(connected) {
+            const status = document.getElementById('walletStatus');
+            const btn = document.getElementById('connectBtn');
+            if (connected) {
+                status.textContent = '✓ Connected';
+                status.style.background = 'rgba(34, 197, 94, 0.2)';
+                status.style.color = '#22c55e';
+                btn.disabled = true;
+            } else {
+                status.textContent = 'Not Connected';
+                status.style.background = 'rgba(239, 68, 68, 0.2)';
+                status.style.color = '#ef4444';
+                btn.disabled = false;
+            }
+        }
+
+        async function handleSearchBatch(event) {
+            event.preventDefault();
+            if (!currentAccount) { alert('Connect wallet first'); return; }
+            const batchId = document.getElementById('searchBatchId').value;
+            const statusEl = document.getElementById('searchStatus');
+            try {
+                statusEl.innerHTML = '<div class="success-message">⏳ Searching...</div>';
+                const batch = await contract.getBatch(batchId);
+                displayBatchInfo(batch, batchId);
+                statusEl.innerHTML = '';
+            } catch (error) {
+                statusEl.innerHTML = '<div class="error-message">❌ Batch not found</div>';
+            }
+        }
+
+        function displayBatchInfo(batch, batchId) {
+            const statusNames = ['Produced', 'Certified Halal', 'In Transit', 'At Retailer', 'Sold'];
+            const statusName = statusNames[batch.status] || 'Unknown';
+            const info = document.getElementById('batchInfo');
+            info.innerHTML = `
+                <p><strong>Batch ID:</strong> <span style="font-family: monospace;">${batch.batchId}</span></p>
+                <p><strong>Product:</strong> ${batch.productName}</p>
+                <p><strong>Status:</strong> <span style="color: #f6851b; font-weight: bold;">${statusName}</span></p>
+                <p><strong>Created:</strong> ${new Date(Number(batch.createdAt) * 1000).toLocaleString()}</p>
+            `;
+            document.getElementById('batchDetails').style.display = 'block';
+
+            // Show QR only if At Retailer status
+            if (batch.status === 3) {
+                generateQR(batchId);
+                document.getElementById('qrSection').style.display = 'block';
+            } else {
+                document.getElementById('qrSection').style.display = 'none';
+            }
+        }
+
+        function generateQR(batchId) {
+            const canvas = document.getElementById('qrCanvas');
+            const verifyUrl = `${window.location.origin}/public/verify.html?id=${batchId}`;
+            QRCode.toCanvas(canvas, verifyUrl, { width: 250 }, (error) => {
+                if (error) console.error(error);
+            });
+        }
+
+        function handleChainChanged() {
+            if (event.target.chainId !== '0xaa36a7') {
+                window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0xaa36a7' }] });
+            }
+        }
+
+        function handleAccountsChanged(accounts) {
+            if (accounts.length === 0) {
+                currentAccount = null;
+                updateWalletStatus(false);
+            } else {
+                currentAccount = accounts[0];
+                updateWalletStatus(true);
+            }
+        }
+    </script>
+</body>
+</html>

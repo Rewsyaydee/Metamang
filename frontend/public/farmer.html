@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmer Dashboard | WagyuChain</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.9.0/dist/ethers.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' font-family='Arial'>🥩</text></svg>">
+    <style>
+        :root {
+            --metamask-orange: #F6851B;
+            --metamask-gold: #E2761B;
+        }
+
+        body {
+            background: radial-gradient(circle at 0% 0%, #1a1a1a 0%, #030303 100%);
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .crystal-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(246, 133, 27, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease;
+            padding: 2rem;
+            border-radius: 8px;
+        }
+
+        .metamask-button {
+            background: linear-gradient(135deg, var(--metamask-orange) 0%, var(--metamask-gold) 100%);
+            color: white;
+            font-weight: 700;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: 0.3s ease;
+        }
+
+        .metamask-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 35px rgba(246, 133, 27, 0.6);
+        }
+
+        .metamask-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .status-connected {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+            border: 1px solid rgba(34, 197, 94, 0.5);
+        }
+
+        .status-disconnected {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.5);
+        }
+
+        input, textarea {
+            background: rgba(0,0,0,0.4) !important;
+            border: 1px solid rgba(246, 133, 27, 0.3) !important;
+            color: white !important;
+            padding: 0.75rem !important;
+            border-radius: 4px !important;
+            font-family: inherit !important;
+        }
+
+        input::placeholder, textarea::placeholder {
+            color: rgba(255,255,255,0.5) !important;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #f6851b;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+        }
+
+        .batch-info {
+            background: rgba(0,0,0,0.2);
+            padding: 1rem;
+            border-left: 3px solid #f6851b;
+            border-radius: 4px;
+            margin-top: 1rem;
+        }
+
+        .batch-info p {
+            margin: 0.5rem 0;
+            font-size: 0.9rem;
+        }
+
+        .batch-info strong {
+            color: #f6851b;
+        }
+
+        .qr-container {
+            text-align: center;
+            margin-top: 2rem;
+            padding: 2rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            border: 1px solid rgba(246, 133, 27, 0.2);
+        }
+
+        .qr-container img {
+            max-width: 300px;
+            border: 2px solid #f6851b;
+            padding: 1rem;
+            background: white;
+        }
+
+        nav {
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(246, 133, 27, 0.2);
+            padding: 1rem 2rem;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        nav h1 {
+            font-size: 1.5rem;
+            font-weight: 900;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+        }
+
+        .success-message {
+            background: rgba(34, 197, 94, 0.1);
+            color: #22c55e;
+            padding: 1rem;
+            border-left: 3px solid #22c55e;
+            border-radius: 4px;
+            margin: 1rem 0;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            padding: 1rem;
+            border-left: 3px solid #ef4444;
+            border-radius: 4px;
+            margin: 1rem 0;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        h2 {
+            font-size: 2rem;
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: #999;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <div>
+            <h1>🚜 WAGYU<span style="color: #f6851b;">FARMER</span></h1>
+        </div>
+        <div class="nav-right">
+            <span id="walletStatus" class="status-badge status-disconnected">Not Connected</span>
+            <button class="metamask-button" id="connectBtn" onclick="connectWallet()">Connect MetaMask</button>
+            <a href="/public/index.html" style="color: #f6851b; text-decoration: none; font-weight: bold; margin-left: 1rem;">← Admin</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main style="max-width: 1200px; margin: 0 auto; padding: 0 1.5rem;">
+        <h2>Create & Track Batches</h2>
+        <p class="subtitle">Initialize bovine metadata and track supply chain progression</p>
+
+        <div class="grid-2">
+            <!-- Create Batch -->
+            <div class="crystal-card">
+                <h3 style="margin-top: 0; color: #f6851b; margin-bottom: 1.5rem;">➕ Create New Batch</h3>
+                
+                <form id="createForm" onsubmit="handleCreateBatch(event)">
+                    <div class="form-group">
+                        <label for="batchId">Batch ID</label>
+                        <input type="text" id="batchId" placeholder="BATCH-WAGYU-2026-001" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="productName">Product Name</label>
+                        <input type="text" id="productName" placeholder="Premium Halal Wagyu A5" required>
+                    </div>
+
+                    <button type="submit" class="metamask-button w-full" style="width: 100%; cursor: pointer;">
+                        Create Batch
+                    </button>
+                </form>
+
+                <div id="createStatus" style="margin-top: 1rem;"></div>
+            </div>
+
+            <!-- Search Batch -->
+            <div class="crystal-card">
+                <h3 style="margin-top: 0; color: #f6851b; margin-bottom: 1.5rem;">🔍 Track Batch</h3>
+                
+                <form id="searchForm" onsubmit="handleSearchBatch(event)">
+                    <div class="form-group">
+                        <label for="searchBatchId">Batch ID</label>
+                        <input type="text" id="searchBatchId" placeholder="Enter batch ID" required>
+                    </div>
+
+                    <button type="submit" class="metamask-button w-full" style="width: 100%; cursor: pointer;">
+                        Search Batch
+                    </button>
+                </form>
+
+                <div id="searchStatus" style="margin-top: 1rem;"></div>
+            </div>
+        </div>
+
+        <!-- Batch Details -->
+        <div id="batchDetails" style="margin-top: 2rem; display: none;">
+            <div class="crystal-card">
+                <h3 style="margin-top: 0; color: #f6851b; margin-bottom: 1.5rem;">📋 Batch Information</h3>
+                <div class="batch-info" id="batchInfo"></div>
+                <div class="qr-container">
+                    <h4>Batch QR Code</h4>
+                    <div id="qrCode"></div>
+                    <p class="subtitle" style="margin-top: 1rem;">Scan to verify batch details</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const CONTRACT_ADDRESS = '0x10852194B6FD3591cF625B4fAa465a737070e98A';
+        const CONTRACT_ABI = [
+            "function createBatch(string memory batchId, string memory productName) external",
+            "function getBatch(string memory batchId) external view returns (tuple(string batchId, string productName, address farmer, address currentOwner, uint8 status, string halalCertHash, uint256 createdAt))",
+        ];
+
+        let provider = null;
+        let signer = null;
+        let contract = null;
+        let currentAccount = null;
+
+        // Initialize
+        window.addEventListener('load', async () => {
+            if (typeof window.ethereum !== 'undefined') {
+                window.ethereum.on('accountsChanged', handleAccountsChanged);
+                window.ethereum.on('chainChanged', handleChainChanged);
+                
+                const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                if (accounts.length > 0) {
+                    await connectWallet();
+                }
+            }
+        });
+
+        async function connectWallet() {
+            try {
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                currentAccount = accounts[0];
+
+                // Switch to Sepolia
+                try {
+                    await window.ethereum.request({
+                        method: 'wallet_switchEthereumChain',
+                        params: [{ chainId: '0xaa36a7' }]
+                    });
+                } catch (switchError) {
+                    if (switchError.code === 4902) {
+                        alert('Please add Sepolia Testnet to MetaMask');
+                        return;
+                    }
+                }
+
+                provider = new ethers.BrowserProvider(window.ethereum);
+                signer = await provider.getSigner();
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+                updateWalletStatus(true);
+            } catch (error) {
+                console.error('Connection error:', error);
+                updateWalletStatus(false);
+            }
+        }
+
+        async function handleChainChanged(chainId) {
+            if (chainId !== '0xaa36a7') {
+                try {
+                    await window.ethereum.request({
+                        method: 'wallet_switchEthereumChain',
+                        params: [{ chainId: '0xaa36a7' }]
+                    });
+                } catch (e) {
+                    alert('Please switch to Sepolia testnet');
+                }
+            }
+        }
+
+        function handleAccountsChanged(accounts) {
+            if (accounts.length === 0) {
+                currentAccount = null;
+                updateWalletStatus(false);
+            } else {
+                currentAccount = accounts[0];
+                updateWalletStatus(true);
+            }
+        }
+
+        function updateWalletStatus(connected) {
+            const status = document.getElementById('walletStatus');
+            const btn = document.getElementById('connectBtn');
+            if (connected) {
+                status.className = 'status-badge status-connected';
+                status.textContent = '✓ Connected';
+                btn.disabled = true;
+                btn.style.opacity = '0.7';
+            } else {
+                status.className = 'status-badge status-disconnected';
+                status.textContent = 'Not Connected';
+                btn.disabled = false;
+                btn.style.opacity = '1';
+            }
+        }
+
+        async function handleCreateBatch(event) {
+            event.preventDefault();
+            if (!currentAccount) {
+                alert('Please connect wallet first');
+                return;
+            }
+
+            const statusEl = document.getElementById('createStatus');
+            const batchId = document.getElementById('batchId').value;
+            const productName = document.getElementById('productName').value;
+
+            try {
+                statusEl.innerHTML = '<div class="success-message">⏳ Creating batch...</div>';
+                const tx = await contract.createBatch(batchId, productName);
+                await tx.wait();
+                statusEl.innerHTML = '<div class="success-message">✅ Batch created successfully!</div>';
+                document.getElementById('createForm').reset();
+            } catch (error) {
+                statusEl.innerHTML = `<div class="error-message">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        async function handleSearchBatch(event) {
+            event.preventDefault();
+            if (!currentAccount) {
+                alert('Please connect wallet first');
+                return;
+            }
+
+            const statusEl = document.getElementById('searchStatus');
+            const batchId = document.getElementById('searchBatchId').value;
+
+            try {
+                statusEl.innerHTML = '<div class="success-message">⏳ Searching...</div>';
+                const batch = await contract.getBatch(batchId);
+                displayBatchInfo(batch, batchId);
+                statusEl.innerHTML = '';
+            } catch (error) {
+                statusEl.innerHTML = `<div class="error-message">❌ Batch not found</div>`;
+            }
+        }
+
+        function displayBatchInfo(batch, batchId) {
+            const details = document.getElementById('batchDetails');
+            const info = document.getElementById('batchInfo');
+            
+            const statusNames = ['Produced', 'Certified Halal', 'In Transit', 'At Retailer', 'Sold'];
+            const statusName = statusNames[batch.status] || 'Unknown';
+
+            info.innerHTML = `
+                <p><strong>Batch ID:</strong> <span class="mono">${batch.batchId}</span></p>
+                <p><strong>Product:</strong> ${batch.productName}</p>
+                <p><strong>Status:</strong> <span style="color: #f6851b; font-weight: bold;">${statusName}</span></p>
+                <p><strong>Farmer:</strong> <span class="mono">${batch.farmer.substring(0, 6)}...${batch.farmer.substring(38)}</span></p>
+                <p><strong>Current Owner:</strong> <span class="mono">${batch.currentOwner.substring(0, 6)}...${batch.currentOwner.substring(38)}</span></p>
+                <p><strong>Created:</strong> ${new Date(Number(batch.createdAt) * 1000).toLocaleString()}</p>
+            `;
+
+            // Generate QR Code
+            const qrContainer = document.getElementById('qrCode');
+            qrContainer.innerHTML = '';
+            
+            const qrText = JSON.stringify({
+                batchId: batch.batchId,
+                product: batch.productName,
+                status: statusName
+            });
+
+            // Use QR API
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(qrText)}`;
+            qrContainer.innerHTML = `<img src="${qrUrl}" alt="QR Code" />`;
+
+            details.style.display = 'block';
+        }
+
+        function formatAddress(addr) {
+            return addr.substring(0, 6) + '...' + addr.substring(38);
+        }
+    </script>
+</body>
+</html>

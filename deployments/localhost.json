@@ -1,0 +1,13 @@
+{
+  "network": "localhost",
+  "contractAddress": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "timestamp": "2026-01-18T13:44:07.974Z",
+  "roles": {
+    "FARMER_ROLE": "0xf309ffc42715a0bfccdfa0c4cac305505f15ab9b9262b7451ceea96c0cc35187",
+    "SLAUGHTERHOUSE_ROLE": "0x577fe5bf41705990bd9df5ff2729a1df5e54d0a402048cfb533e3b895877c231",
+    "AUTHORITY_ROLE": "0x843b48dccc6ff192f9330133622b0536f7b94feca0cf36e7e46fc50060b6f882",
+    "DISTRIBUTOR_ROLE": "0x85faced7bde13e1a7dad704b895f006e704f207617d68166b31ba2d79624862d",
+    "RETAILER_ROLE": "0x27d5ccc46db01bfa5691ce092fe276221c6cd0aa6d05765b52c3ddecfa70421a"
+  }
+}

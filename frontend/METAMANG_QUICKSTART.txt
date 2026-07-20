@@ -1,0 +1,75 @@
+# 🚀 Quick Start: Metamang.html
+
+## 📋 3-Step Setup
+
+### 1️⃣ Start Hardhat Node
+```bash
+cd "d:\Downloads\Metamang VOL 2"
+npm run node:local
+```
+✅ Wait for: "Started HTTP and WebSocket JSON-RPC server at http://127.0.0.1:8545/"
+
+### 2️⃣ Deploy Contract
+```bash
+# New terminal
+npm run deploy:local
+```
+✅ Copy: `Contract deployed to: 0x...`
+
+### 3️⃣ Update & Open
+1. Edit `metamang.html` line 345:
+   ```javascript
+   const CONTRACT_ADDRESS = '0x...'; // Paste your contract address
+   ```
+2. Open in browser:
+   ```
+   file://d:/Downloads/Metamang VOL 2/frontend/metamang.html
+   ```
+
+## ✅ Test Workflow
+
+1. Click "Connect MetaMask"
+2. Confirm connection
+3. See network: "Hardhat Local" ✅
+4. Enter wallet address (0x...)
+5. Select role: FARMER / SLAUGHTERHOUSE / HALAL AUTHORITY / CONSUMER
+6. Click "GRANT PERMISSIONED ACCESS"
+7. Confirm in MetaMask
+8. See ✅ Success!
+
+## 🎨 Features
+
+- Beautiful crystal glass UI
+- MetaMask integration ✅
+- Real-time network stats
+- Transaction history
+- Role-based access control
+- Responsive design
+
+## 📍 File Location
+```
+d:\Downloads\Metamang VOL 2\frontend\metamang.html
+```
+
+## 🔧 Contract Address
+Update this line in metamang.html (around line 345):
+```javascript
+const CONTRACT_ADDRESS = '0x5FbDB2315678afccb333f8a9c45b65d30061ddb7';
+```
+
+Replace with your deployed contract address!
+
+## ⚠️ Common Issues
+
+| Problem | Solution |
+|---------|----------|
+| Contract not found | Update CONTRACT_ADDRESS in HTML |
+| MetaMask not connecting | Check Hardhat is running on 8545 |
+| Transaction fails | Make sure you're logged in as deployer account |
+| Page won't load | Use `file://` path or `npx http-server` |
+
+## 📚 Full Guide
+See [METAMANG_SETUP.md](METAMANG_SETUP.md) for detailed instructions
+
+---
+**All blockchain functionality: ✅ READY**
